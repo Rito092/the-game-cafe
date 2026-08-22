@@ -486,3 +486,880 @@ h2,
 .report-panel p {
   text-align: center;
 }
+/* ========================================
+   MOBILE RESPONSIVE
+   Portrait Mobile Only
+   Desktop Layout: ไม่เปลี่ยน
+======================================== */
+
+@media (max-width: 768px) {
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  /* =========================
+     CONTAINER
+  ========================= */
+
+  .container {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px;
+    margin: 0 auto;
+    overflow-x: hidden;
+  }
+
+  /* =========================
+     HEADER
+  ========================= */
+
+  .logo-header {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 16px;
+    text-align: center;
+  }
+
+  .logo {
+    width: 60px;
+    height: 60px;
+  }
+
+  .title {
+    font-size: 22px;
+    line-height: 1.2;
+    letter-spacing: 0.5px;
+    margin: 0;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    line-height: 1.3;
+    margin: 0;
+  }
+
+  /* =========================
+     HEADINGS
+  ========================= */
+
+  h2 {
+    font-size: 19px;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  h3 {
+    font-size: 16px;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+
+  .section-title {
+    font-size: 19px;
+    line-height: 1.35;
+    margin: 20px 0 12px;
+    text-align: center;
+  }
+
+  /* =========================
+     REPORT / TABLE PANEL
+  ========================= */
+
+  .report-panel {
+    width: 100%;
+    max-width: 100%;
+    padding: 12px;
+    margin: 0 auto 18px;
+    border-radius: 12px;
+  }
+
+  .report-panel h2 {
+    font-size: 18px;
+    margin: 0 0 6px;
+  }
+
+  .report-panel p {
+    font-size: 13px;
+    line-height: 1.4;
+    margin: 5px 0;
+  }
+
+  /* =========================
+     CATEGORY + MENU
+  ========================= */
+
+    .menu-grid {
+  width: 100%;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  margin-bottom: 18px;
+}
+
+/* =========================
+   MOBILE CATEGORY
+   ========================= */
+
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px !important;
+  margin-bottom: 20px !important;
+}
+
+.category-grid .menu-card {
+  width: 100%;
+  padding: 10px 6px !important;
+  min-height: 48px !important;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.category-grid .menu-card h3 {
+  font-size: 14px;
+  line-height: 1.2;
+  margin: 0;
+}
+
+/* =========================
+   MOBILE PRODUCT
+   ========================= */
+
+.product-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px !important;
+}
+
+.product-grid .menu-card {
+  width: 100%;
+  padding: 10px !important;
+  border-radius: 12px;
+}
+
+.menu-card {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px !important;
+  min-height: 0 !important;
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: center;
+}
+
+  .menu-card h3 {
+    font-size: 16px;
+    line-height: 1.35;
+    margin: 5px 0;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .menu-card p {
+    font-size: 13px;
+    line-height: 1.35;
+    margin: 5px 0;
+  }
+
+  .menu-card img,
+  .menu-image,
+  .qr-image {
+    width: 100% !important;
+    max-width: 160px;
+    height: 125px !important;
+    object-fit: cover;
+    display: block;
+    margin: 0 auto 8px;
+    border-radius: 9px;
+  }
+
+  /* =========================
+     BUTTONS
+  ========================= */
+
+  .btn {
+    min-height: 42px;
+    padding: 9px 12px;
+    margin: 3px 2px;
+    border-radius: 9px;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .delete-btn {
+    min-height: 42px;
+    padding: 9px 12px;
+    margin: 3px 2px;
+    border-radius: 9px;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  /* =========================
+     CART
+  ========================= */
+
+  .cart-center {
+    width: 100%;
+    max-width: 100%;
+    margin-bottom: 24px;
+  }
+
+  .cart-panel {
+    width: 100%;
+    max-width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .cart-item {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between !important;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    text-align: left;
+  }
+
+  .cart-item > div:first-child {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .cart-item > div:last-child {
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  .cart-item strong {
+    font-size: 14px;
+    line-height: 1.4;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .cart-item p {
+    font-size: 12px !important;
+    line-height: 1.35;
+    margin: 3px 0 !important;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .cart-panel > hr {
+    margin: 10px 0;
+  }
+
+  .cart-panel > h3 {
+    font-size: 17px;
+    margin: 10px 0;
+  }
+
+  .cart-panel > .btn {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+
+  /* =========================
+     ORDER TRACKING
+  ========================= */
+
+  .order-card {
+    width: 100%;
+    max-width: 100%;
+    margin: 10px auto !important;
+    padding: 12px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .order-card p {
+    font-size: 13px;
+    line-height: 1.45;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .order-card hr {
+    margin: 10px 0;
+  }
+
+  .order-items {
+    width: 100%;
+    font-size: 13px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .order-items div {
+    margin: 5px 0;
+  }
+
+  .status-line {
+    width: 100%;
+    gap: 5px;
+    margin: 8px 0;
+  }
+
+  .status-pending,
+  .status-complete,
+  .status-served {
+    max-width: 100%;
+    padding: 7px 12px;
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  /* =========================
+     ORDER BUTTONS
+  ========================= */
+
+  .order-buttons {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 10px 0;
+  }
+
+  .order-buttons .btn {
+    width: 100%;
+    margin: 2px 0;
+  }
+
+  /* =========================
+     SEARCH
+  ========================= */
+
+  .search-box {
+    width: 100%;
+    margin: 8px 0 16px;
+  }
+
+  .search-input {
+    width: 100%;
+    max-width: 100%;
+    min-height: 42px;
+    padding: 9px;
+    font-size: 14px;
+  }
+
+  /* =========================
+     TABLE INPUT
+  ========================= */
+
+  .table-input-box {
+    width: 100%;
+    margin: 10px 0;
+  }
+
+  .table-input {
+    width: 100%;
+    max-width: 260px;
+    min-height: 42px;
+    padding: 9px;
+    font-size: 14px;
+  }
+
+  /* =========================
+     REPORT
+  ========================= */
+
+  .report-box {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .report-card {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .report-card h3 {
+    font-size: 15px;
+    margin-bottom: 8px;
+  }
+
+  .report-card p {
+    font-size: 13px;
+  }
+
+  /* =========================
+     ALL MOBILE POPUPS
+  ========================= */
+
+  .mobile-modal-overlay {
+    width: 100%;
+    height: 100%;
+    padding: 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .mobile-modal {
+    width: 100% !important;
+    max-width: 340px !important;
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box !important;
+    padding: 14px !important;
+    margin: auto;
+    border-radius: 14px !important;
+  }
+
+  /* =========================
+     PRODUCT POPUP
+  ========================= */
+
+  .product-modal h2 {
+    font-size: 19px;
+    line-height: 1.35;
+    text-align: center;
+    margin: 5px 0 8px;
+  }
+
+  .product-modal h3 {
+    font-size: 15px;
+    line-height: 1.35;
+    margin: 10px 0 6px;
+  }
+
+  .product-modal p {
+    font-size: 13px;
+    line-height: 1.4;
+    margin: 5px 0;
+  }
+
+  .product-modal img {
+    width: 100% !important;
+    height: 130px !important;
+    object-fit: cover;
+    border-radius: 9px;
+    margin-bottom: 10px;
+  }
+
+  .product-modal select,
+  .product-modal textarea {
+    width: 100% !important;
+    max-width: 100%;
+    box-sizing: border-box;
+    font-size: 14px;
+    padding: 8px !important;
+  }
+
+  .product-modal select {
+    min-height: 40px;
+    margin-bottom: 10px !important;
+  }
+
+  .product-modal textarea {
+    min-height: 65px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .product-modal > div:last-child {
+    display: flex !important;
+    flex-direction: row;
+    gap: 6px;
+    width: 100%;
+    margin-top: 8px !important;
+  }
+
+  .product-modal > div:last-child .btn,
+  .product-modal > div:last-child .delete-btn {
+    flex: 1;
+    width: 50%;
+    min-width: 0;
+    margin: 0;
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+
+  /* =========================
+     PROMPTPAY POPUP
+  ========================= */
+
+  .payment-modal {
+    text-align: center;
+  }
+
+  .payment-modal h2 {
+    font-size: 19px;
+    line-height: 1.35;
+    margin: 5px 0;
+  }
+
+  .payment-modal p {
+    font-size: 13px;
+    line-height: 1.4;
+    margin: 5px 0;
+  }
+
+  .payment-modal img {
+    width: min(200px, 65vw) !important;
+    height: min(200px, 65vw) !important;
+    max-width: 100%;
+    margin: 10px auto !important;
+  }
+
+  .payment-modal .delete-btn {
+    width: 100%;
+    margin-top: 10px !important;
+  }
+
+  /* =========================
+     PAYMENT SUCCESS POPUP
+  ========================= */
+
+  .success-modal {
+    text-align: center;
+    padding: 18px 14px !important;
+  }
+
+  .success-modal h2 {
+    font-size: 19px;
+    line-height: 1.35;
+  }
+
+  .success-modal p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .success-modal .btn {
+    width: 100%;
+    margin-top: 6px;
+  }
+
+}
+/* ========================================
+   CUSTOMER PAGE - DRAFT LAYOUT
+======================================== */
+
+/* หน้าหลัก */
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* Header */
+.logo-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  color: #2563eb;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.subtitle {
+  margin: 0;
+  color: #666;
+  font-size: 14px;
+}
+
+/* โต๊ะ + สถานะ */
+.report-panel {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto 28px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.report-panel h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+
+/* หัวข้อเมนู */
+.section-title {
+  margin: 28px 0 16px;
+  text-align: center;
+  font-size: 22px;
+}
+
+/* ========================================
+   CATEGORY
+======================================== */
+
+.category-grid {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 28px;
+
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.category-grid .menu-card {
+  width: 100%;
+  min-height: 58px;
+
+  padding: 10px;
+  margin: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.category-grid .menu-card h3 {
+  margin: 0;
+  font-size: 17px;
+  text-align: center;
+}
+
+/* ========================================
+   PRODUCT
+======================================== */
+
+.product-grid {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 30px;
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.product-grid .menu-card {
+  width: 100%;
+  padding: 14px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.product-grid .menu-image {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  display: block;
+  margin: 0 auto 10px;
+  border-radius: 10px;
+}
+
+/* ========================================
+   MOBILE
+======================================== */
+
+@media (max-width: 768px) {
+
+  .container {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px;
+  }
+
+  .title {
+    font-size: 22px;
+  }
+
+  .subtitle {
+    font-size: 12px;
+  }
+
+  .report-panel {
+    max-width: 100%;
+    padding: 18px;
+    margin-bottom: 24px;
+  }
+
+  .report-panel h2 {
+    font-size: 20px;
+  }
+
+  .section-title {
+    font-size: 19px;
+    margin: 20px 0 12px;
+  }
+
+  /* หมวดหมู่ 2 ช่อง */
+  .category-grid {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .category-grid .menu-card {
+    min-height: 52px;
+    height: 52px;
+    padding: 8px 5px;
+  }
+
+  .category-grid .menu-card h3 {
+    font-size: 14px;
+  }
+
+  /* สินค้าเรียงทีละใบ */
+  .product-grid {
+    width: 100%;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .product-grid .menu-card {
+    padding: 10px;
+    border-radius: 12px;
+  }
+
+  .product-grid .menu-image {
+    width: 100%;
+    max-width: 160px;
+    height: 125px;
+    margin: 0 auto 8px;
+    object-fit: cover;
+  }
+
+  .product-grid .menu-card h3 {
+    font-size: 16px;
+    margin: 5px 0;
+  }
+
+  .product-grid .menu-card p {
+    font-size: 13px;
+    margin: 5px 0;
+  }
+
+}
+/* ========================================
+   CUSTOMER MENU - COMPACT HORIZONTAL GRID
+======================================== */
+
+@media (max-width: 768px) {
+
+  /* สินค้า 4 เมนูต่อ 1 แถว */
+  .product-grid {
+    width: 100%;
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  /* การ์ดสินค้า */
+  .product-grid .menu-card {
+    width: 100%;
+    min-width: 0;
+    padding: 7px 4px !important;
+    border-radius: 10px;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  /* รูปสินค้า */
+  .product-grid .menu-image {
+    width: 100% !important;
+    height: 75px !important;
+    max-width: 100%;
+    object-fit: cover;
+    display: block;
+    margin: 0 auto 5px;
+    border-radius: 7px;
+  }
+
+  /* ชื่อสินค้า */
+  .product-grid .menu-card h3 {
+    font-size: 13px;
+    line-height: 1.2;
+    margin: 4px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ราคา */
+  .product-grid .menu-card p {
+    font-size: 11px;
+    line-height: 1.2;
+    margin: 3px 0;
+  }
+
+  /* ปุ่มเพิ่มลงตะกร้า */
+  .product-grid .menu-card .btn {
+    width: 100%;
+    min-height: 32px;
+    padding: 5px 2px;
+    margin: 3px 0 0;
+    border-radius: 7px;
+    font-size: 10px;
+    line-height: 1.1;
+  }
+
+  /* ปุ่ม + - */
+  .product-grid .menu-card > div {
+    gap: 3px !important;
+    margin-top: 5px !important;
+  }
+
+  .product-grid .menu-card > div .btn {
+    width: 30px;
+    min-width: 30px;
+    padding: 4px;
+  }
+
+}
+
+/* หน้าจอมือถือที่กว้างกว่า */
+@media (min-width: 481px) and (max-width: 768px) {
+
+  .product-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .product-grid .menu-image {
+    height: 80px !important;
+  }
+
+}

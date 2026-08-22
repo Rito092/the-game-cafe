@@ -327,7 +327,10 @@ setTrackedOrderId(orderId);
         {categoriesLoading ? (
           <p style={{ textAlign: "center" }}>กำลังโหลดหมวดหมู่...</p>
         ) : (
-          <div className="menu-grid" style={{ marginBottom: "24px" }}>
+          <div
+  className="menu-grid category-grid"
+  style={{ marginBottom: "24px" }}
+>
             {categories.map((category) => (
               <div
                 key={category.id}
@@ -344,8 +347,8 @@ setTrackedOrderId(orderId);
         {loading ? (
           <p style={{ textAlign: "center" }}>กำลังโหลดเมนู...</p>
         ) : (
-          <div className="menu-grid">
-            {menu.map((item) => (
+          <div className="menu-grid product-grid">
+  {menu.map((item) => (
               <div key={item.id} className="menu-card">
                 <img
                   src={
@@ -645,26 +648,28 @@ setTrackedOrderId(orderId);
       </div>
 
       {selectedItem && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.5)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            zIndex: 999,
-          }}
-        >
-          <div
-            style={{
-              background: "#fff",
-              width: "360px",
-              maxWidth: "90%",
-              borderRadius: "16px",
-              padding: "24px",
-            }}
-          >
+  <div
+    className="mobile-modal-overlay"
+    style={{
+      position: "fixed",
+      inset: 0,
+      background: "rgba(0,0,0,0.5)",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      zIndex: 999,
+    }}
+  >
+    <div
+      className="mobile-modal product-modal"
+      style={{
+        background: "#fff",
+        width: "360px",
+        maxWidth: "90%",
+        borderRadius: "16px",
+        padding: "24px",
+      }}
+    >
             <img
               src={
                 selectedItem.image ||
@@ -800,27 +805,29 @@ setTrackedOrderId(orderId);
       />
 
       {paymentInfo && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0,0,0,0.5)",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            zIndex: 1000,
-          }}
-        >
-          <div
-            style={{
-              background: "#fff",
-              width: "360px",
-              maxWidth: "90%",
-              borderRadius: "16px",
-              padding: "24px",
-              textAlign: "center",
-            }}
-          >
+  <div
+    className="mobile-modal-overlay"
+    style={{
+      position: "fixed",
+      inset: 0,
+      background: "rgba(0,0,0,0.5)",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      zIndex: 1000,
+    }}
+  >
+    <div
+      className="mobile-modal payment-modal"
+      style={{
+        background: "#fff",
+        width: "360px",
+        maxWidth: "90%",
+        borderRadius: "16px",
+        padding: "24px",
+        textAlign: "center",
+      }}
+    >
             <h2>ชำระเงินผ่าน PromptPay</h2>
 
             {paymentInfo.productTotal != null && (
@@ -904,6 +911,7 @@ setTrackedOrderId(orderId);
       )}
       {paymentSuccessPopup && (
   <div
+    className="mobile-modal-overlay"
     style={{
       position: "fixed",
       inset: 0,
@@ -915,6 +923,7 @@ setTrackedOrderId(orderId);
     }}
   >
     <div
+      className="mobile-modal success-modal"
       style={{
         background: "#fff",
         width: "360px",
