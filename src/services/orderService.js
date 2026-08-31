@@ -1,4 +1,5 @@
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+
 import { db } from "../firebase";
 
 export async function createOrder({
@@ -13,6 +14,7 @@ export async function createOrder({
     items,
     total,
     status: "กำลังทำ",
+    paymentStatus: "pending",
     createdAt: serverTimestamp(),
   });
 }

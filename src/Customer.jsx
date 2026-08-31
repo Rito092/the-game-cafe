@@ -145,12 +145,12 @@ const paymentSuccessShownRef = useRef(false);
         );
       }
 
-      return [
+            return [
         ...prev,
         {
           ...item,
-          sweetness,
-          ice,
+          ...(sweetness !== undefined ? { sweetness } : {}),
+          ...(ice !== undefined ? { ice } : {}),
           qty: 1,
         },
       ];
@@ -212,7 +212,7 @@ const paymentSuccessShownRef = useRef(false);
     const categoryName = getCategoryNameOf(item);
 
     if (categoryName === "น้ำอัดลม") {
-      addToCart(item, undefined, undefined);
+      addToCart(item);
       return;
     }
 
@@ -296,12 +296,36 @@ setTrackedOrderId(orderId);
 
     try {
       setOrdering(true);
-      const docRef = await createOrder({
-        tableNumber: Number(tableNumber),
-        sessionId,
-        items: cart,
-        total,
-      });
+
+console.log(
+  "CART ก่อนส่ง JSON:",
+  JSON.stringify(cart, null, 2)
+);
+
+cart.forEach((item, index) => {
+  Object.entries(item).forEach(([key, value]) => {
+    if (value === undefined) {
+      console.error(
+        `พบ undefined: cart[${index}].${key}`,
+        item
+      );
+    }
+  });
+});
+
+console.log("ORDER DATA:", {
+  tableNumber: Number(tableNumber),
+  sessionId,
+  items: cart,
+  total,
+});
+
+const docRef = await createOrder({
+  tableNumber: Number(tableNumber),
+  sessionId,
+  items: cart,
+  total,
+});
 
       const orderId = docRef.id;
 
@@ -471,15 +495,15 @@ setTrackedOrderId(orderId);
                         {current.qty}
                       </strong>
 
-                      <button
+                                            <button
                         className="btn"
                         onClick={() =>
                           addToCart(
                             {
                               ...item,
-                              size: current.size,
-                              sauce: current.sauce,
-                              note: current.note,
+                              ...(current.size !== undefined ? { size: current.size } : {}),
+                              ...(current.sauce !== undefined ? { sauce: current.sauce } : {}),
+                              ...(current.note !== undefined ? { note: current.note } : {}),
                             },
                             current.sweetness,
                             current.ice

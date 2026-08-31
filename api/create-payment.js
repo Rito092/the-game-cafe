@@ -50,10 +50,18 @@ async function createOmiseCharge(amountSatang, orderId) {
 
   const data = await response.json();
 
-  return { ok: response.ok, status: response.status, data };
+  return {
+    ok: response.ok,
+    status: response.status,
+    data,
+  };
 }
 
-function buildResponsePayload({ orderId, chargeData, paymentStatus }) {
+function buildResponsePayload({
+  orderId,
+  chargeData,
+  paymentStatus,
+}) {
   return {
     success: true,
     orderId,
@@ -61,19 +69,51 @@ function buildResponsePayload({ orderId, chargeData, paymentStatus }) {
     paymentStatus,
     amount: chargeData.amount,
     currency: chargeData.currency,
-   scannableCode:
-        chargeData.source?.scannable_code?.image?.download_uri || null,
+    scannableCode:
+      chargeData.source?.scannable_code?.image?.download_uri ||
+      null,
     authorizeUri: chargeData.authorize_uri || null,
-    references: chargeData.source?.references || null,
+    references:
+      chargeData.source?.references || null,
   };
 }
 
-// charge ยังใช้งานได้ถ้าไม่ expired/failed และยังไม่ถูก paid ไปแล้ว (paid จะถูกจับที่ paymentStatus ของ order เอง)
 function isChargeStillUsable(chargeData) {
   if (!chargeData) return false;
   if (chargeData.status === "failed") return false;
   if (chargeData.status === "expired") return false;
+
   return true;
+}
+
+async function updateOrderPaymentWithRetry(
+  orderRef,
+  paymentData,
+  maxAttempts = 3
+) {
+  let lastError = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await orderRef.update(paymentData);
+      return true;
+    } catch (error) {
+      lastError = error;
+
+      console.error(
+        `Firestore payment update failed (attempt ${attempt}/${maxAttempts}):`,
+        error
+      );
+
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, 500 * attempt)
+        );
+      }
+    }
+  }
+
+  throw lastError;
 }
 
 export default async function handler(req, res) {
@@ -92,7 +132,16 @@ export default async function handler(req, res) {
       });
     }
 
-    const orderRef = adminDb.collection("orders").doc(orderId);
+    const orderRef = adminDb
+      .collection("orders")
+      .doc(orderId);
+
+    /*
+     * --------------------------------------------------
+     * 1. อ่าน Order และตรวจสอบสถานะ
+     * --------------------------------------------------
+     */
+
     const orderSnap = await orderRef.get();
 
     if (!orderSnap.exists) {
@@ -105,13 +154,21 @@ export default async function handler(req, res) {
 
     const numericTotal = Number(order.total);
 
-    if (!Number.isFinite(numericTotal) || numericTotal <= 0) {
+    if (
+      !Number.isFinite(numericTotal) ||
+      numericTotal <= 0
+    ) {
       return res.status(400).json({
         error: "จำนวนเงินของ Order ไม่ถูกต้อง",
       });
     }
 
-    // 1) จ่ายแล้ว ไม่ต้องสร้าง charge ใหม่
+    /*
+     * --------------------------------------------------
+     * 2. จ่ายแล้ว ไม่ต้องสร้าง Charge ใหม่
+     * --------------------------------------------------
+     */
+
     if (order.paymentStatus === "paid") {
       return res.status(200).json({
         success: true,
@@ -121,16 +178,20 @@ export default async function handler(req, res) {
       });
     }
 
-    // 2) มี charge เดิมค้างอยู่ (pending) → ตรวจสอบกับ Opn ก่อนสร้างใหม่
+    /*
+     * --------------------------------------------------
+     * 3. ถ้ามี Charge เดิมอยู่แล้ว
+     * --------------------------------------------------
+     */
+
     if (
       order.paymentStatus === "pending" &&
       order.payment?.chargeId
     ) {
-      const existingCharge = await getOmiseCharge(order.payment.chargeId);
+      const existingCharge = await getOmiseCharge(
+        order.payment.chargeId
+      );
 
-      // Omise ยืนยันว่าชำระสำเร็จแล้วจริง แต่ Firestore ยังไม่ถูกอัปเดตเป็น paid
-      // (webhook อาจยังมาไม่ถึง) — ไม่เขียน Firestore เอง ปล่อยให้ webhook เป็นผู้ยืนยันตามเดิม
-      // แค่แจ้ง frontend ว่าจ่ายแล้ว เพื่อไม่ให้แสดง QR ซ้ำที่ทำให้เข้าใจผิดว่ายังไม่ได้จ่าย
       if (existingCharge?.status === "successful") {
         return res.status(200).json({
           success: true,
@@ -149,26 +210,180 @@ export default async function handler(req, res) {
           })
         );
       }
-      // ถ้า charge เดิมใช้ไม่ได้/ไม่พบ → ปล่อยผ่านไปสร้างใหม่ด้านล่าง
     }
 
-    // 3) สร้าง charge ใหม่ ด้วยราคาจริงจาก Firestore เท่านั้น
-    const MIN_CHARGE_SATANG = 2000; // ขั้นต่ำ 20 บาท
-    const rawAmountSatang = Math.round(
-      numericTotal * 100
+    /*
+     * --------------------------------------------------
+     * 4. สร้าง payment lock
+     *
+     * ใช้ transaction เพื่อป้องกัน request
+     * หลายตัวสร้าง Charge พร้อมกัน
+     * --------------------------------------------------
+     */
+
+    const lockResult = await adminDb.runTransaction(
+      async (transaction) => {
+        const currentSnap =
+          await transaction.get(orderRef);
+
+        if (!currentSnap.exists) {
+          return {
+            type: "missing",
+          };
+        }
+
+        const currentOrder = currentSnap.data();
+
+        if (
+          currentOrder.paymentStatus === "paid"
+        ) {
+          return {
+            type: "paid",
+          };
+        }
+
+        if (
+          currentOrder.payment?.chargeId
+        ) {
+          return {
+            type: "existing-charge",
+            chargeId:
+              currentOrder.payment.chargeId,
+          };
+        }
+
+        if (
+          currentOrder.payment?.creating === true
+        ) {
+          return {
+            type: "creating",
+          };
+        }
+
+        transaction.update(orderRef, {
+          paymentStatus: "pending",
+          payment: {
+            ...(currentOrder.payment || {}),
+            creating: true,
+          },
+        });
+
+        return {
+          type: "locked",
+        };
+      }
     );
+
+    /*
+     * --------------------------------------------------
+     * 5. จัดการผลจาก transaction
+     * --------------------------------------------------
+     */
+
+    if (lockResult.type === "missing") {
+      return res.status(404).json({
+        error: "ไม่พบ Order นี้",
+      });
+    }
+
+    if (lockResult.type === "paid") {
+      return res.status(200).json({
+        success: true,
+        orderId,
+        alreadyPaid: true,
+        paymentStatus: "paid",
+      });
+    }
+
+    if (
+      lockResult.type === "existing-charge"
+    ) {
+      const existingCharge =
+        await getOmiseCharge(
+          lockResult.chargeId
+        );
+
+      if (
+        existingCharge?.status ===
+        "successful"
+      ) {
+        return res.status(200).json({
+          success: true,
+          orderId,
+          alreadyPaid: true,
+          paymentStatus: "paid",
+        });
+      }
+
+      if (isChargeStillUsable(existingCharge)) {
+        return res.status(200).json(
+          buildResponsePayload({
+            orderId,
+            chargeData: existingCharge,
+            paymentStatus: "pending",
+          })
+        );
+      }
+    }
+
+    if (lockResult.type === "creating") {
+      return res.status(409).json({
+        success: false,
+        orderId,
+        paymentStatus: "pending",
+        error:
+          "กำลังสร้างรายการชำระเงิน กรุณารอสักครู่",
+      });
+    }
+
+    /*
+     * --------------------------------------------------
+     * 6. ตอนนี้ request นี้เป็นเจ้าของ lock
+     *    สามารถสร้าง Charge ได้
+     * --------------------------------------------------
+     */
+
+    const MIN_CHARGE_SATANG = 2000;
+
+    const rawAmountSatang =
+      Math.round(numericTotal * 100);
+
     const amountSatang = Math.max(
       rawAmountSatang,
       MIN_CHARGE_SATANG
     );
 
-    const { ok, status, data } = await createOmiseCharge(
+    const {
+      ok,
+      status,
+      data,
+    } = await createOmiseCharge(
       amountSatang,
       orderId
     );
 
     if (!ok) {
-      console.error("Opn API error:", data);
+      console.error(
+        "Opn API error:",
+        data
+      );
+
+      /*
+       * สร้าง Charge ไม่สำเร็จ
+       * ปลด lock เพื่อให้สามารถลองใหม่ได้
+       */
+      try {
+        await orderRef.update({
+          payment: {
+            creating: false,
+          },
+        });
+      } catch (unlockError) {
+        console.error(
+          "Unable to release payment creation lock:",
+          unlockError
+        );
+      }
 
       return res.status(status).json({
         error:
@@ -177,12 +392,58 @@ export default async function handler(req, res) {
       });
     }
 
-    await orderRef.update({
-      paymentStatus: "pending",
-      payment: {
-        chargeId: data.id,
-      },
-    });
+    /*
+     * --------------------------------------------------
+     * 7. Charge ถูกสร้างสำเร็จ
+     *
+     * บันทึก chargeId ลง Firestore
+     * พร้อม retry เพื่อลดความเสี่ยงจาก
+     * Firestore timeout ชั่วคราว
+     * --------------------------------------------------
+     */
+
+    try {
+      await updateOrderPaymentWithRetry(
+        orderRef,
+        {
+          paymentStatus: "pending",
+          payment: {
+            chargeId: data.id,
+            chargeStatus: data.status,
+            creating: false,
+          },
+        }
+      );
+    } catch (updateError) {
+      console.error(
+        "CRITICAL: Charge created but Firestore update failed:",
+        {
+          orderId,
+          chargeId: data.id,
+          error: updateError,
+        }
+      );
+
+      /*
+       * สำคัญ:
+       *
+       * ห้ามลบ payment lock ออกในกรณีนี้
+       * เพราะ Charge ถูกสร้างกับ Opn แล้ว
+       *
+       * การปลด lock จะทำให้ request ใหม่
+       * สร้าง Charge ซ้ำได้
+       */
+      return res.status(500).json({
+        error:
+          "สร้างรายการชำระเงินสำเร็จ แต่ไม่สามารถบันทึกข้อมูลการชำระเงินได้ กรุณาติดต่อพนักงาน",
+      });
+    }
+
+    /*
+     * --------------------------------------------------
+     * 8. ส่งข้อมูล QR กลับให้ Customer
+     * --------------------------------------------------
+     */
 
     return res.status(200).json(
       buildResponsePayload({
@@ -192,10 +453,14 @@ export default async function handler(req, res) {
       })
     );
   } catch (error) {
-    console.error("create-payment error:", error);
+    console.error(
+      "create-payment error:",
+      error
+    );
 
     return res.status(500).json({
-      error: "เกิดข้อผิดพลาดภายในระบบ",
+      error:
+        "เกิดข้อผิดพลาดภายในระบบ",
     });
   }
 }
