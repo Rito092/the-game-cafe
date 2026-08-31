@@ -33,6 +33,10 @@ export default function Customer() {
 const [paymentSuccessPopup, setPaymentSuccessPopup] = useState(false);
 const [trackedOrderId, setTrackedOrderId] = useState(null);
 const paymentSuccessShownRef = useRef(false);
+
+  const [snackSize, setSnackSize] = useState("เล็ก");
+  const [snackSauce, setSnackSauce] = useState("ซอสพริก");
+
   const { categories, loading: categoriesLoading } = useCategories();
 
   useEffect(() => {
@@ -109,20 +113,30 @@ const paymentSuccessShownRef = useRef(false);
     }
   };
 
+  const getCategoryNameOf = (item) => {
+    if (!item) return null;
+    const found = categories.find((c) => c.id === item.categoryId);
+    return found ? found.name : null;
+  };
+
   const addToCart = (item, sweetness, ice) => {
     setCart((prev) => {
       const exist = prev.find(
         (i) =>
           i.id === item.id &&
           i.sweetness === sweetness &&
-          i.ice === ice
+          i.ice === ice &&
+          i.size === item.size &&
+          i.sauce === item.sauce
       );
 
       if (exist) {
         return prev.map((i) =>
           i.id === item.id &&
           i.sweetness === sweetness &&
-          i.ice === ice
+          i.ice === ice &&
+          i.size === item.size &&
+          i.sauce === item.sauce
             ? {
                 ...i,
                 qty: i.qty + 1,
@@ -146,14 +160,18 @@ const paymentSuccessShownRef = useRef(false);
   const removeFromCart = (
     id,
     sweetness,
-    ice
+    ice,
+    size,
+    sauce
   ) => {
     setCart((prev) => {
       const exist = prev.find(
         (i) =>
           i.id === id &&
           i.sweetness === sweetness &&
-          i.ice === ice
+          i.ice === ice &&
+          i.size === size &&
+          i.sauce === sauce
       );
       if (!exist) return prev;
 
@@ -163,7 +181,9 @@ const paymentSuccessShownRef = useRef(false);
             !(
               i.id === id &&
               i.sweetness === sweetness &&
-              i.ice === ice
+              i.ice === ice &&
+              i.size === size &&
+              i.sauce === sauce
             )
         );
       }
@@ -171,7 +191,9 @@ const paymentSuccessShownRef = useRef(false);
       return prev.map((i) =>
         i.id === id &&
         i.sweetness === sweetness &&
-        i.ice === ice
+        i.ice === ice &&
+        i.size === size &&
+        i.sauce === sauce
           ? {
               ...i,
               qty: i.qty - 1,
@@ -185,6 +207,26 @@ const paymentSuccessShownRef = useRef(false);
     (sum, item) => sum + item.price * item.qty,
     0
   );
+
+  const handleSelectMenuItem = (item) => {
+    const categoryName = getCategoryNameOf(item);
+
+    if (categoryName === "น้ำอัดลม") {
+      addToCart(item, undefined, undefined);
+      return;
+    }
+
+    setSelectedItem(item);
+    setNote("");
+
+    if (categoryName === "ของทานเล่น") {
+      setSnackSize("เล็ก");
+      setSnackSauce("ซอสพริก");
+    } else {
+      setSweetness("100%");
+      setIce("ปกติ");
+    }
+  };
 
  const requestPayment = async (orderId) => {
   setPaymentError(null);
@@ -292,6 +334,8 @@ setTrackedOrderId(orderId);
     });
   };
 
+  const selectedItemCategory = getCategoryNameOf(selectedItem);
+
   return (
     <>
       <div className="container">
@@ -364,6 +408,36 @@ setTrackedOrderId(orderId);
                 <p>{item.price} บาท</p>
 
                 {(() => {
+                  const categoryName = getCategoryNameOf(item);
+
+                  if (categoryName === "ของทานเล่น") {
+                    const totalQty = cart
+                      .filter((i) => i.id === item.id)
+                      .reduce((sum, i) => sum + i.qty, 0);
+
+                    return (
+                      <>
+                        {totalQty > 0 && (
+                          <p
+                            style={{
+                              fontSize: "13px",
+                              color: "#666",
+                              marginTop: "8px",
+                            }}
+                          >
+                            ในตะกร้า {totalQty} ชิ้น
+                          </p>
+                        )}
+                        <button
+                          className="btn"
+                          onClick={() => handleSelectMenuItem(item)}
+                        >
+                          เพิ่มลงตะกร้า
+                        </button>
+                      </>
+                    );
+                  }
+
                   const current = cart.find((i) => i.id === item.id);
 
                   return current ? (
@@ -384,7 +458,9 @@ setTrackedOrderId(orderId);
                           removeFromCart(
                             current.id,
                             current?.sweetness,
-                            current?.ice
+                            current?.ice,
+                            current?.size,
+                            current?.sauce
                           );
                         }}
                       >
@@ -399,7 +475,12 @@ setTrackedOrderId(orderId);
                         className="btn"
                         onClick={() =>
                           addToCart(
-                            item,
+                            {
+                              ...item,
+                              size: current.size,
+                              sauce: current.sauce,
+                              note: current.note,
+                            },
                             current.sweetness,
                             current.ice
                           )
@@ -411,12 +492,7 @@ setTrackedOrderId(orderId);
                   ) : (
                     <button
                       className="btn"
-                      onClick={() => {
-                        setSelectedItem(item);
-                        setSweetness("100%");
-                        setIce("ปกติ");
-                        setNote("");
-                      }}
+                      onClick={() => handleSelectMenuItem(item)}
                     >
                       เพิ่มลงตะกร้า
                     </button>
@@ -437,9 +513,9 @@ setTrackedOrderId(orderId);
               <p>ยังไม่มีสินค้า</p>
             ) : (
               <>
-                {cart.map((item) => (
+                {cart.map((item, index) => (
                   <div
-                    key={item.id}
+                    key={`${item.id}-${item.sweetness ?? "none"}-${item.ice ?? "none"}-${item.size ?? "none"}-${item.sauce ?? "none"}-${index}`}
                     className="cart-item"
                     style={{
                       justifyContent: "space-between",
@@ -451,27 +527,57 @@ setTrackedOrderId(orderId);
                     <div>
                       <strong>{item.name}</strong>
 
-                      <p
-                        style={{
-                          marginTop: "6px",
-                          color: "#2563eb",
-                          fontSize: "14px",
-                          fontWeight: "bold",
-                        }}
-                      >
-                        ความหวาน {item.sweetness}
-                      </p>
+                      {item.size != null && (
+                        <p
+                          style={{
+                            marginTop: "6px",
+                            color: "#2563eb",
+                            fontSize: "14px",
+                            fontWeight: "bold",
+                          }}
+                        >
+                          ขนาด {item.size}
+                        </p>
+                      )}
 
-                      <p
-                        style={{
-                          marginTop: "4px",
-                          color: "#06b6d4",
-                          fontSize: "14px",
-                          fontWeight: "bold",
-                        }}
-                      >
-                        🧊 {item.ice}
-                      </p>
+                      {item.sauce != null && (
+                        <p
+                          style={{
+                            marginTop: "4px",
+                            color: "#b45309",
+                            fontSize: "14px",
+                            fontWeight: "bold",
+                          }}
+                        >
+                          ซอส {item.sauce}
+                        </p>
+                      )}
+
+                      {item.size == null && item.sweetness != null && (
+                        <p
+                          style={{
+                            marginTop: "6px",
+                            color: "#2563eb",
+                            fontSize: "14px",
+                            fontWeight: "bold",
+                          }}
+                        >
+                          ความหวาน {item.sweetness}
+                        </p>
+                      )}
+
+                      {item.size == null && item.ice != null && (
+                        <p
+                          style={{
+                            marginTop: "4px",
+                            color: "#06b6d4",
+                            fontSize: "14px",
+                            fontWeight: "bold",
+                          }}
+                        >
+                          🧊 {item.ice}
+                        </p>
+                      )}
 
                       {item.note && (
                         <p
@@ -512,6 +618,44 @@ setTrackedOrderId(orderId);
                         }}
                       >
                         {item.price} × {item.qty}
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "flex-end",
+                          alignItems: "center",
+                          gap: "8px",
+                          marginTop: "8px",
+                        }}
+                      >
+                        <button
+                          className="btn"
+                          onClick={() =>
+                            removeFromCart(
+                              item.id,
+                              item.sweetness,
+                              item.ice,
+                              item.size,
+                              item.sauce
+                            )
+                          }
+                        >
+                          −
+                        </button>
+
+                        <strong style={{ minWidth: "20px", textAlign: "center" }}>
+                          {item.qty}
+                        </strong>
+
+                        <button
+                          className="btn"
+                          onClick={() =>
+                            addToCart(item, item.sweetness, item.ice)
+                          }
+                        >
+                          +
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -617,14 +761,37 @@ setTrackedOrderId(orderId);
                   <div className="order-items">
                     {order.items?.map((item, index) => (
                       <div key={index} style={{ marginBottom: "12px" }}>
-                        <div>
-                          • {item.name}
-                          {item.sweetness && <> ({item.sweetness})</>}
-                          {item.ice && <> 🧊 {item.ice}</>}
-                          {" "}x {item.qty || 1}
-                          {" "}
-                          ({item.price * (item.qty || 1)} บาท)
-                        </div>
+                        {item.size != null || item.sauce != null ? (
+                          <>
+                            <div>• {item.name}</div>
+
+                            {item.size != null && (
+                              <div style={{ marginLeft: "12px" }}>
+                                ขนาด {item.size}
+                              </div>
+                            )}
+
+                            {item.sauce != null && (
+                              <div style={{ marginLeft: "12px" }}>
+                                ซอส {item.sauce}
+                              </div>
+                            )}
+
+                            <div style={{ marginLeft: "12px" }}>
+                              x {item.qty || 1}{" "}
+                              ({item.price * (item.qty || 1)} บาท)
+                            </div>
+                          </>
+                        ) : (
+                          <div>
+                            • {item.name}
+                            {item.sweetness && <> ({item.sweetness})</>}
+                            {item.ice && <> 🧊 {item.ice}</>}
+                            {" "}x {item.qty || 1}
+                            {" "}
+                            ({item.price * (item.qty || 1)} บาท)
+                          </div>
+                        )}
 
                         {item.note && (
                           <div
@@ -694,45 +861,99 @@ setTrackedOrderId(orderId);
             >
               {selectedItem.description || "เครื่องดื่มคุณภาพจาก THE GAME CAFE"}
             </p>
-            <p>{selectedItem.price} บาท</p>
 
-            <h3>เลือกระดับความหวาน</h3>
+            {selectedItemCategory !== "ของทานเล่น" && (
+              <p>{selectedItem.price} บาท</p>
+            )}
 
-            <select
-              value={sweetness}
-              onChange={(e) => setSweetness(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "10px",
-                borderRadius: "8px",
-                marginBottom: "20px",
-              }}
-            >
-              <option>0%</option>
-              <option>25%</option>
-              <option>50%</option>
-              <option>75%</option>
-              <option>100%</option>
-            </select>
-            <h3 style={{ marginTop: "20px" }}>
-              เลือกระดับน้ำแข็ง
-            </h3>
+            {selectedItemCategory === "ของทานเล่น" ? (
+              <>
+                <h3>เลือกขนาด</h3>
 
-            <select
-              value={ice}
-              onChange={(e) => setIce(e.target.value)}
-              style={{
-                width: "100%",
-                padding: "10px",
-                borderRadius: "8px",
-                marginBottom: "20px",
-              }}
-            >
-              <option>ไม่ใส่น้ำแข็ง</option>
-              <option>น้ำแข็งน้อย</option>
-              <option>ปกติ</option>
-              <option>เพิ่มน้ำแข็ง</option>
-            </select>
+                <select
+                  value={snackSize}
+                  onChange={(e) => setSnackSize(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    borderRadius: "8px",
+                    marginBottom: "20px",
+                  }}
+                >
+                  <option value="เล็ก">เล็ก - 39 บาท</option>
+                  <option value="ใหญ่">ใหญ่ - 59 บาท</option>
+                </select>
+
+                <p
+                  style={{
+                    textAlign: "center",
+                    fontSize: "20px",
+                    fontWeight: "bold",
+                    color: "#111",
+                    margin: "4px 0 20px",
+                  }}
+                >
+                  ราคา {snackSize === "เล็ก" ? 39 : 59} บาท
+                </p>
+
+                <h3 style={{ marginTop: "20px" }}>เลือกซอส</h3>
+
+                <select
+                  value={snackSauce}
+                  onChange={(e) => setSnackSauce(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    borderRadius: "8px",
+                    marginBottom: "20px",
+                  }}
+                >
+                  <option value="ซอสพริก">ซอสพริก</option>
+                  <option value="ซอสมะเขือเทศ">ซอสมะเขือเทศ</option>
+                </select>
+              </>
+            ) : (
+              <>
+                <h3>เลือกระดับความหวาน</h3>
+
+                <select
+                  value={sweetness}
+                  onChange={(e) => setSweetness(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    borderRadius: "8px",
+                    marginBottom: "20px",
+                  }}
+                >
+                  <option>0%</option>
+                  <option>25%</option>
+                  <option>50%</option>
+                  <option>75%</option>
+                  <option>100%</option>
+                </select>
+                <h3 style={{ marginTop: "20px" }}>
+                  เลือกระดับน้ำแข็ง
+                </h3>
+
+                <select
+                  value={ice}
+                  onChange={(e) => setIce(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    borderRadius: "8px",
+                    marginBottom: "20px",
+                  }}
+                >
+                  <option>ไม่ใส่น้ำแข็ง</option>
+                  <option>น้ำแข็งน้อย</option>
+                  <option>ปกติ</option>
+                  <option>เพิ่มน้ำแข็ง</option>
+                </select>
+              </>
+            )}
+
             <h3 style={{ marginTop: "20px" }}>
               หมายเหตุเพิ่มเติม
             </h3>
@@ -751,6 +972,7 @@ setTrackedOrderId(orderId);
                 boxSizing: "border-box",
               }}
             />
+
             <div
               style={{
                 display: "flex",
@@ -768,14 +990,30 @@ setTrackedOrderId(orderId);
               <button
                 className="btn"
                 onClick={() => {
-                  addToCart(
-                    {
-                      ...selectedItem,
-                      note,
-                    },
-                    sweetness,
-                    ice
-                  );
+                  if (selectedItemCategory === "ของทานเล่น") {
+                    const price = snackSize === "เล็ก" ? 39 : 59;
+
+                    addToCart(
+                      {
+                        ...selectedItem,
+                        price,
+                        size: snackSize,
+                        sauce: snackSauce,
+                        note,
+                      },
+                      undefined,
+                      undefined
+                    );
+                  } else {
+                    addToCart(
+                      {
+                        ...selectedItem,
+                        note,
+                      },
+                      sweetness,
+                      ice
+                    );
+                  }
 
                   setSelectedItem(null);
                 }}
@@ -797,10 +1035,7 @@ setTrackedOrderId(orderId);
         onClose={() => setSelectedCategory(null)}
         onSelectItem={(item) => {
           setSelectedCategory(null);
-          setSelectedItem(item);
-          setSweetness("100%");
-          setIce("ปกติ");
-          setNote("");
+          handleSelectMenuItem(item);
         }}
       />
 

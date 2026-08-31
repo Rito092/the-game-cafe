@@ -539,9 +539,13 @@ function Home({ user, onLogout }) {
       <div>
         • {item.name}
 
-        {item.sweetness && <> ({item.sweetness})</>}
+        {item.size != null && <> ({item.size})</>}
 
-        {item.ice && <> 🧊 {item.ice}</>}
+        {item.sauce != null && <> {item.sauce}</>}
+
+        {item.size == null && item.sweetness && <> ({item.sweetness})</>}
+
+        {item.size == null && item.ice && <> 🧊 {item.ice}</>}
 
         {" "}x {item.qty || 1}
 
