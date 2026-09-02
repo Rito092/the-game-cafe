@@ -1,7 +1,31 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/.*).*)",
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/table/:tableNumber",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/qr",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/home",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/categories",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/menu-management",
       "destination": "/index.html"
     }
   ]

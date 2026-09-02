@@ -26,7 +26,7 @@ function Home({ user, onLogout }) {
     const [tableNumber, setTableNumber] = useState("");
     const [searchTable, setSearchTable] = useState("");
     const [showDailyReport, setShowDailyReport] = useState(false);
-    
+    const [reportPeriod, setReportPeriod] = useState("day");
     const addToCart = (item) => {
         setCart((prev) => {
             const existingItem = prev.find((cartItem) => cartItem.id === item.id);
@@ -74,35 +74,75 @@ function Home({ user, onLogout }) {
         (o) => o.status === "เสิร์ฟแล้ว"
     ).length;
     const getDateKey = (timestamp) => {
-        if (!timestamp) return "ไม่ทราบวันที่";
-
-        const date = timestamp.toDate
-            ? timestamp.toDate()
-            : new Date(timestamp);
-
-        return date.toLocaleDateString("th-TH", {
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-        });
-    };
-
-    const today = new Date().toLocaleDateString("th-TH");
-
-    const todayOrders = orders.filter((order) => {
-        if (!order.createdAt) return false;
-
-        const orderDate = order.createdAt.toDate
-            ? order.createdAt.toDate()
-            : new Date(order.createdAt);
-
-        return orderDate.toLocaleDateString("th-TH") === today;
+    if (!timestamp) return "ไม่ทราบวันที่";
+    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+    return date.toLocaleDateString("th-TH", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
     });
+};
 
-    const todaySales = todayOrders.reduce(
-        (sum, order) => sum + Number(order.total || 0),
-        0
-    );
+// Asia/Bangkok = UTC+7 คงที่ (ไม่มี DST) ใช้ shift เวลาแทน timeZone API
+// เพื่อให้ตัด "วันที่ตามเวลาไทย" ถูกต้องไม่ว่าจะรันบนเครื่อง client/server timezone ใด
+const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+const toOrderDate = (timestamp) =>
+    timestamp?.toDate ? timestamp.toDate() : new Date(timestamp);
+
+const toBangkokDayKey = (date) => {
+    const shifted = new Date(date.getTime() + BANGKOK_OFFSET_MS);
+    return Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate());
+};
+
+const nowShifted = new Date(Date.now() + BANGKOK_OFFSET_MS);
+const todayKey = Date.UTC(nowShifted.getUTCFullYear(), nowShifted.getUTCMonth(), nowShifted.getUTCDate());
+const weekStartKey = todayKey - nowShifted.getUTCDay() * 86400000; // เริ่มสัปดาห์วันอาทิตย์
+const monthStartKey = Date.UTC(nowShifted.getUTCFullYear(), nowShifted.getUTCMonth(), 1);
+
+const today = nowShifted.toLocaleDateString("th-TH", { timeZone: "UTC" });
+
+// ข้อ 2, 8: นับเฉพาะออเดอร์ที่ paymentStatus === "paid" เท่านั้น
+const paidOrders = orders.filter((order) => order.paymentStatus === "paid");
+
+const dayOrders = paidOrders.filter((order) => {
+    if (!order.createdAt) return false;
+    return toBangkokDayKey(toOrderDate(order.createdAt)) === todayKey;
+});
+
+const weekOrders = paidOrders.filter((order) => {
+    if (!order.createdAt) return false;
+    const key = toBangkokDayKey(toOrderDate(order.createdAt));
+    return key >= weekStartKey && key <= todayKey;
+});
+
+const monthOrders = paidOrders.filter((order) => {
+    if (!order.createdAt) return false;
+    const key = toBangkokDayKey(toOrderDate(order.createdAt));
+    return key >= monthStartKey && key <= todayKey;
+});
+
+const reportOrdersMap = { day: dayOrders, week: weekOrders, month: monthOrders };
+const currentReportOrders = reportOrdersMap[reportPeriod] || dayOrders;
+
+const currentReportSales = currentReportOrders.reduce(
+    (sum, order) => sum + Number(order.total || 0),
+    0
+);
+
+// ข้อ 5-7: สรุปสินค้าที่ขาย รวมทุก Order ในช่วงเวลา โดยรวมตามชื่อเมนู
+// ไม่แยกตาม size/sauce/sweetness/ice, qty อ่านจาก item.qty ถ้าไม่มีถือเป็น 1
+const itemSummaryMap = {};
+currentReportOrders.forEach((order) => {
+    (order.items || []).forEach((item) => {
+        const name = item.name || "ไม่ทราบชื่อสินค้า";
+        const qty = item.qty != null ? Number(item.qty) : 1;
+        itemSummaryMap[name] = (itemSummaryMap[name] || 0) + qty;
+    });
+});
+const itemSummaryList = Object.entries(itemSummaryMap).map(([name, qty]) => ({ name, qty }));
+
+const reportPeriodLabels = { day: "รายวัน", week: "รายสัปดาห์", month: "รายเดือน" };
     const fetchMenu = async () => {
         try {
             const querySnapshot = await getDocs(
@@ -316,36 +356,51 @@ function Home({ user, onLogout }) {
 </div>
             {user?.role === "owner" && (
     <div className="report-toggle-box">
-        <button
-            className="btn"
-            onClick={() => setShowDailyReport(!showDailyReport)}
-        >
-            {showDailyReport
-                ? "ซ่อนรายงานยอดขายรายวัน"
-                : "ดูรายงานยอดขายรายวัน"}
+        <button className="btn" onClick={() => setShowDailyReport(!showDailyReport)}>
+            {showDailyReport ? "ซ่อนรายงานยอดขาย" : "ดูรายงานยอดขาย"}
         </button>
     </div>
 )}
 
-            {user?.role === "owner" && showDailyReport && (
-                <div className="report-panel">
-                    <h2 className="section-title">
-                        📊 รายงานวันนี้
-                    </h2>
+{user?.role === "owner" && showDailyReport && (
+    <div className="report-panel">
+        <h2 className="section-title">📊 รายงานยอดขาย</h2>
 
-                    <div className="report-card">
-                        <h3>{today}</h3>
+        <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+            {Object.keys(reportPeriodLabels).map((key) => (
+                <button
+                    key={key}
+                    className={reportPeriod === key ? "btn btn-served" : "btn"}
+                    onClick={() => setReportPeriod(key)}
+                >
+                    {reportPeriodLabels[key]}
+                </button>
+            ))}
+        </div>
 
-                        <p>
-                            <strong>ยอดขายวันนี้:</strong> {todaySales} บาท
-                        </p>
+        <div className="report-card">
+            <h3>{today}</h3>
 
-                        <p>
-                            <strong>จำนวนออเดอร์:</strong> {todayOrders.length} ออเดอร์
-                        </p>
-                    </div>
-                </div>
+            <p>
+                <strong>ยอดขาย{reportPeriodLabels[reportPeriod]}:</strong> {currentReportSales} บาท
+            </p>
+            <p>
+                <strong>จำนวนออเดอร์:</strong> {currentReportOrders.length} ออเดอร์
+            </p>
+
+            <h4 style={{ marginTop: "12px" }}>🛒 รายการสินค้าที่ขาย</h4>
+            {itemSummaryList.length === 0 ? (
+                <p>ยังไม่มีรายการสินค้าที่ขายในช่วงเวลานี้</p>
+            ) : (
+                <ul>
+                    {itemSummaryList.map((item) => (
+                        <li key={item.name}>{item.name} จำนวน {item.qty}</li>
+                    ))}
+                </ul>
             )}
+        </div>
+    </div>
+)}
 
 {user?.role === "owner" && (
 <>
