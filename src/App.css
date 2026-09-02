@@ -1363,3 +1363,24 @@ h2,
   }
 
 }
+.report-card ul {
+  padding-left: 0;
+  list-style-position: inside;
+  text-align: center;
+}
+/* ========================================
+   ADMIN - รายการสินค้าที่ขาย
+======================================== */
+
+.report-panel ul {
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px auto;
+  padding-left: 28px;
+  text-align: left;
+}
+
+.report-panel li {
+  text-align: left;
+  margin: 4px 0;
+}

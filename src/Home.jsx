@@ -366,7 +366,14 @@ const reportPeriodLabels = { day: "รายวัน", week: "รายสั�
     <div className="report-panel">
         <h2 className="section-title">📊 รายงานยอดขาย</h2>
 
-        <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+        <div
+    style={{
+        display: "flex",
+        justifyContent: "center",
+        gap: "8px",
+        marginBottom: "12px",
+    }}
+>
             {Object.keys(reportPeriodLabels).map((key) => (
                 <button
                     key={key}
