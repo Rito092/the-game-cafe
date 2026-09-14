@@ -15,6 +15,7 @@ export async function createOrder({
     total,
     status: "กำลังทำ",
     paymentStatus: "pending",
+    source: "customer",
     createdAt: serverTimestamp(),
   });
 }

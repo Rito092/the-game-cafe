@@ -1,5 +1,5 @@
 import "./App.css";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { db } from "./firebase";
 import {
@@ -27,6 +27,149 @@ function Home({ user, onLogout }) {
     const [searchTable, setSearchTable] = useState("");
     const [showDailyReport, setShowDailyReport] = useState(false);
     const [reportPeriod, setReportPeriod] = useState("day");
+    const [newOrderNotifications, setNewOrderNotifications] = useState([]);
+    const [audioEnabled, setAudioEnabled] = useState(false);
+    const audioEnabledRef = useRef(false);
+    const audioContextRef = useRef(null);
+    const initializedOrderListenerRef = useRef(false);
+    const notifiedOrderIdsRef = useRef(new Set());
+
+    const unlockNotificationAudio = () => {
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext && !audioContextRef.current) {
+                audioContextRef.current = new AudioContext();
+            }
+            if (audioContextRef.current?.state === "suspended") {
+                audioContextRef.current.resume();
+            }
+            audioEnabledRef.current = true;
+            setAudioEnabled(true);
+        } catch (error) {
+            console.error("Notification audio unlock error:", error);
+        }
+    };
+
+    const playNewOrderNotification = async () => {
+    try {
+        const AudioContext =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContext) {
+            console.error("Web Audio API ไม่รองรับใน browser นี้");
+            return;
+        }
+
+        // สร้าง AudioContext หากยังไม่มี
+        if (!audioContextRef.current) {
+            audioContextRef.current = new AudioContext();
+        }
+
+        const ctx = audioContextRef.current;
+
+        // ปลดล็อกเสียงก่อนเล่น
+        if (ctx.state === "suspended") {
+            await ctx.resume();
+        }
+
+        const now = ctx.currentTime;
+
+        // เสียงกระดิ่งหลัก
+        const bellNotes = [
+            { frequency: 880, volume: 0.9 },
+            { frequency: 1320, volume: 0.6 },
+            { frequency: 1760, volume: 0.35 },
+            { frequency: 2640, volume: 0.18 },
+        ];
+
+        bellNotes.forEach(({ frequency, volume }) => {
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(frequency, now);
+
+            gain.gain.setValueAtTime(0.0001, now);
+
+            // ดังขึ้นทันที
+            gain.gain.exponentialRampToValueAtTime(
+                volume,
+                now + 0.03
+            );
+
+            // ค่อย ๆ ก้องและเบาลงประมาณ 5 วินาที
+            gain.gain.exponentialRampToValueAtTime(
+                0.0001,
+                now + 5
+            );
+
+            oscillator.connect(gain);
+            gain.connect(ctx.destination);
+
+            oscillator.start(now);
+            oscillator.stop(now + 5);
+        });
+
+        // เสียงสะท้อนของกระดิ่ง
+        const echoTime = now + 0.18;
+
+        const echoNotes = [
+            { frequency: 1174.66, volume: 0.45 },
+            { frequency: 1760, volume: 0.25 },
+            { frequency: 2349.32, volume: 0.12 },
+        ];
+
+        echoNotes.forEach(({ frequency, volume }) => {
+            const oscillator = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            oscillator.type = "sine";
+            oscillator.frequency.setValueAtTime(
+                frequency,
+                echoTime
+            );
+
+            gain.gain.setValueAtTime(0.0001, echoTime);
+
+            gain.gain.exponentialRampToValueAtTime(
+                volume,
+                echoTime + 0.02
+            );
+
+            gain.gain.exponentialRampToValueAtTime(
+                0.0001,
+                echoTime + 4.7
+            );
+
+            oscillator.connect(gain);
+            gain.connect(ctx.destination);
+
+            oscillator.start(echoTime);
+            oscillator.stop(echoTime + 4.7);
+        });
+
+        // เสียงพูดแจ้งเตือน
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+
+            const utterance =
+                new SpeechSynthesisUtterance("มีออเดอร์ใหม่");
+
+            utterance.lang = "th-TH";
+            utterance.rate = 0.95;
+            utterance.volume = 1;
+
+            window.speechSynthesis.speak(utterance);
+        }
+    } catch (error) {
+        console.error(
+            "New order notification sound error:",
+            error
+        );
+    }
+};
+
+    const closeNewOrderPopup = () => setNewOrderNotifications([]);
     const addToCart = (item) => {
         setCart((prev) => {
             const existingItem = prev.find((cartItem) => cartItem.id === item.id);
@@ -279,6 +422,48 @@ const reportPeriodLabels = { day: "รายวัน", week: "รายสั�
         });
 
         setOrders(orderList);
+
+        if (!initializedOrderListenerRef.current) {
+            snapshot.docs.forEach((orderDoc) => {
+                notifiedOrderIdsRef.current.add(orderDoc.id);
+            });
+            initializedOrderListenerRef.current = true;
+            return;
+        }
+
+        const newCustomerOrders = snapshot.docChanges()
+            .filter((change) => change.type === "added")
+            .map((change) => ({
+                id: change.doc.id,
+                ...change.doc.data(),
+            }))
+            .filter((order) =>
+                order.source === "customer" &&
+                !notifiedOrderIdsRef.current.has(order.id)
+            );
+
+        if (newCustomerOrders.length === 0) return;
+
+        newCustomerOrders.forEach((order) => {
+            notifiedOrderIdsRef.current.add(order.id);
+        });
+
+        setNewOrderNotifications((prev) => {
+            const merged = [...prev, ...newCustomerOrders];
+            return merged.sort((a, b) => {
+                const aTime = a.createdAt?.toMillis
+                    ? a.createdAt.toMillis()
+                    : new Date(a.createdAt || 0).getTime();
+                const bTime = b.createdAt?.toMillis
+                    ? b.createdAt.toMillis()
+                    : new Date(b.createdAt || 0).getTime();
+                return aTime - bTime;
+            });
+        });
+
+        playNewOrderNotification();
+
+        // พยายามแจ้งเสียงทันที หาก browser อนุญาต; ถ้ายังไม่ปลดล็อกเสียง ปุ่มใน popup จะปลดล็อกให้
     });
 
     return () => unsubscribe();
@@ -305,7 +490,52 @@ const reportPeriodLabels = { day: "รายวัน", week: "รายสั�
         });
     };
     return (
-        <div className="container">
+        <div className="container" onClick={unlockNotificationAudio}>
+                {newOrderNotifications.length > 0 && (
+                    <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.45)", display: "flex", justifyContent: "center", alignItems: "flex-start", padding: "30px 16px", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+                        <div style={{ width: "min(560px, 100%)", maxHeight: "calc(100vh - 60px)", overflowY: "auto", background: "#fff", borderRadius: "16px", padding: "20px", boxShadow: "0 20px 50px rgba(0,0,0,0.25)" }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", marginBottom: "16px" }}>
+                                <h2 style={{ margin: 0 }}>🔔 มีออเดอร์ใหม่ {newOrderNotifications.length} รายการ</h2>
+                                <button className="delete-btn" onClick={closeNewOrderPopup}>ปิด</button>
+                            </div>
+                            {newOrderNotifications.map((order) => (
+                                <div key={order.id} className="order-card" style={{ marginBottom: "14px" }}>
+                                    <p><strong>โต๊ะ:</strong> {order.tableNumber || "-"}</p>
+                                    <p><strong>เวลา:</strong> {formatDate(order.createdAt)}</p>
+                                    <div className="order-items">
+                                        {(order.items || []).map((item, index) => (
+                                            <div key={index} style={{ marginBottom: "10px" }}>
+                                                <div>
+                                                    • {item.name}
+                                                    {item.size != null && <> ({item.size})</>}
+                                                    {item.sauce != null && <> {item.sauce}</>}
+                                                    {item.size == null && item.sweetness && <> ({item.sweetness})</>}
+                                                    {item.size == null && item.ice && <> 🧊 {item.ice}</>}
+                                                    {" "}x {item.qty || 1}
+                                                </div>
+                                                {item.note && <div style={{ color: "#dc2626", marginLeft: "18px", fontWeight: "bold" }}>📝 {item.note}</div>}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <p style={{ marginBottom: 0 }}><strong>ราคารวม:</strong> {order.total} บาท</p>
+                                </div>
+                            ))}
+                            {!audioEnabled && (
+                                <button
+                                    className="btn"
+                                    onClick={() => {
+                                        unlockNotificationAudio();
+                                        playNewOrderNotification();
+                                    }}
+                                    style={{ width: "100%", marginBottom: "8px" }}
+                                >
+                                    🔊 เปิดเสียงแจ้งเตือน
+                                </button>
+                            )}
+                            <button className="btn" onClick={closeNewOrderPopup} style={{ width: "100%" }}>รับทราบ</button>
+                        </div>
+                    </div>
+                )}
             <div style={{ textAlign: "right", marginBottom: "10px" }}>
                 <span>
                     เข้าสู่ระบบ: {user?.email} ({user?.role})
