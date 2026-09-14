@@ -30,6 +30,7 @@ export default function Customer() {
   const [paymentStatus, setPaymentStatus] = useState(null);
   const [paymentError, setPaymentError] = useState(null);
   const [creatingPayment, setCreatingPayment] = useState(false);
+  const [paymentPopupOpen, setPaymentPopupOpen] = useState(false);
 const [paymentSuccessPopup, setPaymentSuccessPopup] = useState(false);
 const [trackedOrderId, setTrackedOrderId] = useState(null);
 const paymentSuccessShownRef = useRef(false);
@@ -87,11 +88,17 @@ const paymentSuccessShownRef = useRef(false);
       setPaymentStatus(status);
 
       if (status === "paid" && !paymentSuccessShownRef.current) {
-        paymentSuccessShownRef.current = true;
+  paymentSuccessShownRef.current = true;
 
-        setPaymentSuccessPopup(true);
-        setPaymentInfo(null);
-      }
+  setPaymentPopupOpen(false);
+  setPaymentSuccessPopup(true);
+  setPaymentInfo(null);
+}
+
+if (status === "failed") {
+  setPaymentPopupOpen(false);
+  setPaymentInfo(null);
+}
     },
     (error) => {
       console.error("Payment realtime error:", error);
@@ -228,7 +235,7 @@ const paymentSuccessShownRef = useRef(false);
     }
   };
 
- const requestPayment = async (orderId) => {
+const requestPayment = async (orderId, productTotal) => {
   setPaymentError(null);
   setPaymentSuccessPopup(false);
   paymentSuccessShownRef.current = false;
@@ -255,6 +262,7 @@ const paymentSuccessShownRef = useRef(false);
       if (data.alreadyPaid) {
         setTrackedOrderId(orderId);
         setPaymentStatus("paid");
+        setPaymentPopupOpen(false);
         setPaymentSuccessPopup(true);
         setPaymentInfo(null);
         setCreatingPayment(false);
@@ -266,13 +274,14 @@ const paymentSuccessShownRef = useRef(false);
       }
 setTrackedOrderId(orderId);
       setPaymentInfo({
-        orderId,
-        scannableCode: data.scannableCode,
-        amount: data.amount,
-        currency: data.currency,
-        productTotal: total,
-      });
+  orderId,
+  scannableCode: data.scannableCode,
+  amount: data.amount,
+  currency: data.currency,
+  productTotal,
+});
       setPaymentStatus(data.paymentStatus || "pending");
+      setPaymentPopupOpen(true);
     } catch (error) {
       console.error(error);
       setPaymentError(
@@ -334,7 +343,7 @@ const docRef = await createOrder({
       setCart([]);
       setOrdering(false);
 
-      await requestPayment(orderId);
+      await requestPayment(orderId, total);
     } catch (error) {
       setOrdering(false);
       console.error(error);
@@ -759,10 +768,22 @@ const docRef = await createOrder({
   )}
 
   {order.paymentStatus === "pending" && (
+  <>
     <span style={{ color: "#d97706", fontWeight: "bold" }}>
       ⏳ รอชำระเงิน
     </span>
-  )}
+
+    {order.source === "customer" && (
+      <button
+        className="btn"
+        style={{ marginTop: "8px" }}
+        onClick={() => requestPayment(order.id, order.total)}
+      >
+        เปิด QR อีกครั้ง
+      </button>
+    )}
+  </>
+)}
 
   {order.paymentStatus === "failed" && (
     <span style={{ color: "#dc2626", fontWeight: "bold" }}>
@@ -1063,7 +1084,7 @@ const docRef = await createOrder({
         }}
       />
 
-      {paymentInfo && (
+      {paymentPopupOpen && paymentInfo && (
   <div
     className="mobile-modal-overlay"
     style={{
@@ -1161,7 +1182,7 @@ const docRef = await createOrder({
             <button
               className="delete-btn"
               style={{ marginTop: "20px" }}
-              onClick={() => setPaymentInfo(null)}
+              onClick={() => setPaymentPopupOpen(false)}
             >
               ปิด
             </button>
